@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚙️ FCFS Scheduling Simulator</title>
+
+<style>
+    body {
+        background-color: #1e1e2f;
+        color: #e4e4e4;
+        font-family: 'Poppins', sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+
+    .main-title {
+        background: linear-gradient(90deg, #4a00e0, #8e2de2);
+        color: white;
+        text-align: center;
+        padding: 22px;
+        border-radius: 12px;
+        margin: 20px;
+        font-size: 28px;
+        box-shadow: 0px 3px 12px rgba(0,0,0,0.4);
+    }
+
+    .container {
+        max-width: 900px;
+        margin: auto;
+        padding: 20px;
+    }
+
+    input {
+        background-color: #2d2d44;
+        color: #fff;
+        border-radius: 8px;
+        border: 1px solid #666;
+        font-size: 16px;
+        padding: 6px 10px;
+        width: 100%;
+        margin: 6px 0;
+    }
+
+    label {
+        font-weight: 600;
+        color: #ffffff;
+        font-size: 16px;
+    }
+
+    button {
+        background: linear-gradient(90deg, #6a5acd, #483d8b);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-weight: 600;
+        margin: 10px 5px;
+        cursor: pointer;
+        box-shadow: 0px 3px 8px rgba(0,0,0,0.3);
+    }
+
+    button:hover {
+        background: linear-gradient(90deg, #7b68ee, #5a4fcf);
+        transform: scale(1.03);
+    }
+
+    .add-btn {
+        background: linear-gradient(90deg, #00b894, #00cec9);
+    }
+
+    .reset-btn {
+        background: linear-gradient(90deg, #ff4d4d, #c0392b);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+        text-align: center;
+    }
+
+    th, td {
+        padding: 10px;
+        border: 1px solid #444;
+    }
+
+    th {
+        background-color: #3b3b58;
+        color: white;
+        font-weight: 700;
+    }
+
+    .metric-box {
+        background-color: #2d2d44;
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+        margin: 10px;
+        color: #00cec9;
+        font-weight: bold;
+        font-size: 17px;
+    }
+
+    .gantt {
+        margin-top: 20px;
+        text-align: center;
+    }
+</style>
+</head>
+
+<body>
+    <h1 class="main-title">⚙️ FCFS Scheduling Simulator</h1>
+    <div class="container">
+        <div>
+            <label>Arrival Time:</label>
+            <input type="number" id="arrival" min="0" value="0">
+            <label>Burst Time:</label>
+            <input type="number" id="burst" min="1" value="1">
+            <button class="add-btn" onclick="addProcess()">➕ Add</button>
+            <button class="reset-btn" onclick="resetAll()">🔄 Reset</button>
+        </div>
+
+        <h3>🧾 Process Table</h3>
+        <table id="processTable">
+            <thead>
+                <tr><th>PID</th><th>Arrival Time</th><th>Burst Time</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+
+        <button onclick="simulate()">▶ Play</button>
+        <div id="results"></div>
+    </div>
+
+<script>
+let processes = [];
+let pid = 1;
+
+function addProcess() {
+    const at = parseInt(document.getElementById("arrival").value);
+    const bt = parseInt(document.getElementById("burst").value);
+    processes.push({ PID: "P" + pid, AT: at, BT: bt });
+    pid++;
+    renderTable();
+}
+
+function resetAll() {
+    processes = [];
+    pid = 1;
+    document.getElementById("processTable").querySelector("tbody").innerHTML = "";
+    document.getElementById("results").innerHTML = "";
+}
+
+function renderTable() {
+    const tbody = document.getElementById("processTable").querySelector("tbody");
+    tbody.innerHTML = "";
+    processes.forEach(p => {
+        const row = `<tr><td>${p.PID}</td><td>${p.AT}</td><td>${p.BT}</td></tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+function simulate() {
+    if (processes.length === 0) {
+        alert("Please add at least one process!");
+        return;
+    }
+
+    let ready = JSON.parse(JSON.stringify(processes));
+    ready.sort((a, b) => a.AT - b.AT);
+
+    let time = 0;
+    ready.forEach((p, i) => {
+        if (time < p.AT) time = p.AT; // Idle time
+        p.ST = time;
+        p.CT = p.ST + p.BT;
+        p.TAT = p.CT - p.AT;
+        p.WT = p.TAT - p.BT;
+        time = p.CT;
+    });
+
+    displayResults(ready);
+}
+
+function displayResults(result) {
+    let html = `
+        <h3>📋 Result Table</h3>
+        <table>
+            <thead>
+                <tr><th>PID</th><th>AT</th><th>BT</th><th>ST</th><th>CT</th><th>WT</th><th>TAT</th></tr>
+            </thead>
+            <tbody>
+    `;
+    result.forEach(p => {
+        html += `<tr><td>${p.PID}</td><td>${p.AT}</td><td>${p.BT}</td><td>${p.ST}</td><td>${p.CT}</td><td>${p.WT}</td><td>${p.TAT}</td></tr>`;
+    });
+    html += "</tbody></table>";
+
+    const avgWT = (result.reduce((a, b) => a + b.WT, 0) / result.length).toFixed(2);
+    const avgTAT = (result.reduce((a, b) => a + b.TAT, 0) / result.length).toFixed(2);
+
+    html += `
+        <div style="display:flex;justify-content:center;">
+            <div class="metric-box">Average WT: ${avgWT}</div>
+            <div class="metric-box">Average TAT: ${avgTAT}</div>
+        </div>
+        <h3>🕒 Gantt Chart</h3>
+        <div class="gantt">${renderGantt(result)}</div>
+    `;
+
+    document.getElementById("results").innerHTML = html;
+}
+
+function renderGantt(result) {
+    const colors = ["#00cec9", "#ff7675", "#74b9ff", "#55efc4", "#fdcb6e", "#a29bfe", "#fab1a0", "#81ecec"];
+    let html = `<table style="margin:auto;border-collapse:collapse;"><tr>`;
+    result.forEach((p, i) => {
+        html += `<td style="background:${colors[i % colors.length]};padding:10px 14px;border-radius:6px;font-weight:bold;color:black;">${p.PID}</td>`;
+    });
+    html += "</tr><tr>";
+    result.forEach(p => {
+        html += `<td style="padding:5px;color:#fff;">${p.ST}</td>`;
+    });
+    html += `<td style="padding:5px;color:#fff;">${result[result.length-1].CT}</td></tr></table>`;
+    return html;
+}
+</script>
+</body>
+</html>
